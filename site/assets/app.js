@@ -1,55 +1,97 @@
 'use strict';
+
 const $ = id => document.getElementById(id);
-let recipes = [];
-let currentRecipe = null;
-let selectedPortions = 1;
-let quickView = false;
-let progress = {};
+const number = new Intl.NumberFormat('nl', { maximumFractionDigits: 2 });
 const node = (tag, text, className) => {
   const el = document.createElement(tag);
   if (text !== undefined) el.textContent = text;
   if (className) el.className = className;
   return el;
 };
-const ingredientName = item => typeof item === 'string' ? item : item.name;
+
+function readStorage(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+
+function saveStorage(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); }
+  catch { /* De bediening blijft werken als browseropslag niet beschikbaar is. */ }
+}
+
+const favoritesKey = 'cookbook:favorites';
+const shoppingKey = 'cookbook:shopping';
+const savedFavorites = readStorage(favoritesKey, []);
+const favorites = new Set(Array.isArray(savedFavorites) ? savedFavorites : []);
+const savedShopping = readStorage(shoppingKey, []);
+let shopping = Array.isArray(savedShopping) ? savedShopping.filter(group =>
+  typeof group?.id === 'string' && typeof group.name === 'string' &&
+  Number.isInteger(group.portions) && Array.isArray(group.items) &&
+  group.items.every(item => typeof item?.text === 'string' && typeof item.checked === 'boolean')
+) : [];
+let recipes = [];
+let shown = [];
+let favoritesOnly = false;
+let currentRecipe = null;
+let selectedPortions = 1;
+let quickView = false;
+let cooking = false;
+let cookIndex = 0;
+let progress = {};
+
+function button(text, action, className = '') {
+  const el = node('button', text, `button ${className}`);
+  el.type = 'button';
+  el.addEventListener('click', action);
+  return el;
+}
+
+function ingredientName(item) {
+  return typeof item === 'string' ? item : item.name;
+}
+
 function ingredientText(item) {
   if (typeof item === 'string') return item;
-  const quantity = item.quantity === null ? '' : new Intl.NumberFormat('nl', { maximumFractionDigits: 2 }).format(item.quantity * selectedPortions / currentRecipe.portions);
+  const quantity = item.quantity === null ? '' : number.format(item.quantity * selectedPortions / currentRecipe.portions);
   return [quantity, item.unit, item.name].filter(Boolean).join(' ');
 }
-function readProgress(id) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(`cookbook:${id}`));
-    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
-  }
-  catch { return {}; }
-}
-function checklist(tag, items, kind) {
+
+function makeChecklist(tag, items, onChange) {
   const list = node(tag, undefined, 'checklist');
-  items.forEach((text, index) => {
+  items.forEach(({ text, checked }, index) => {
     const li = node('li');
     const label = node('label');
     const checkbox = node('input');
     checkbox.type = 'checkbox';
-    const original = kind === 'ingredient' ? JSON.stringify(currentRecipe.ingredients[index]) : currentRecipe.instructions[index];
-    const key = `${kind}:${index}:${original}`;
-    checkbox.checked = progress[key] === true;
-    checkbox.addEventListener('change', () => {
-      progress[key] = checkbox.checked;
-      try { localStorage.setItem(`cookbook:${currentRecipe.id}`, JSON.stringify(progress)); }
-      catch { /* Koken blijft mogelijk als browseropslag niet beschikbaar is. */ }
-    });
+    checkbox.checked = checked;
+    checkbox.addEventListener('change', () => onChange(index, checkbox.checked));
     label.append(checkbox, node('span', text));
     li.append(label);
     list.append(li);
   });
   return list;
 }
+
+function progressKey(kind, index) {
+  const original = kind === 'ingredient' ? JSON.stringify(currentRecipe.ingredients[index]) : currentRecipe.instructions[index];
+  return `${kind}:${index}:${original}`;
+}
+
+function setProgress(kind, index, checked) {
+  progress[progressKey(kind, index)] = checked;
+  saveStorage(`cookbook:${currentRecipe.id}`, progress);
+}
+
+function checklist(tag, texts, kind) {
+  const items = texts.map((text, index) => ({ text, checked: progress[progressKey(kind, index)] === true }));
+  return makeChecklist(tag, items, (index, checked) => setProgress(kind, index, checked));
+}
+
 function coverPhoto(recipe, detail = false) {
   if (!recipe.cover) return node('span', recipe.emoji, 'visual');
   const image = node('img', undefined, detail ? 'detail-cover' : 'recipe-cover');
   image.src = `./${recipe.cover.src}`;
-  image.alt = recipe.cover.alt;
+  image.alt = detail ? recipe.cover.alt : '';
   image.width = 1200;
   image.height = 800;
   image.loading = detail ? 'eager' : 'lazy';
@@ -57,16 +99,116 @@ function coverPhoto(recipe, detail = false) {
   image.addEventListener('error', () => image.replaceWith(node('span', recipe.emoji, 'visual')), { once: true });
   return image;
 }
-function renderRecipe() {
+
+function refreshFavorite(el, recipe) {
+  const saved = favorites.has(recipe.id);
+  el.textContent = saved ? '♥' : '♡';
+  el.setAttribute('aria-pressed', String(saved));
+  el.setAttribute('aria-label', `Favoriet: ${recipe.name}`);
+  el.title = saved ? 'Verwijder uit favorieten' : 'Bewaar als favoriet';
+}
+
+function favoriteButton(recipe) {
+  const el = button('', () => {
+    if (favorites.has(recipe.id)) favorites.delete(recipe.id);
+    else favorites.add(recipe.id);
+    saveStorage(favoritesKey, [...favorites]);
+    refreshFavorite(el, recipe);
+    if (favoritesOnly && !favorites.has(recipe.id)) {
+      render();
+      if (!$('viewer').open) ($('grid').querySelector('.favorite') || $('favorite-recipes')).focus();
+    } else {
+      const cardFavorite = $(`favorite-${recipe.id}`);
+      if (cardFavorite && cardFavorite !== el) refreshFavorite(cardFavorite, recipe);
+    }
+  }, 'button-outline favorite');
+  refreshFavorite(el, recipe);
+  return el;
+}
+
+function updateShoppingCount() {
+  const remaining = shopping.flatMap(group => group.items).filter(item => !item.checked).length;
+  $('shopping-count').hidden = remaining === 0;
+  $('shopping-count').textContent = remaining;
+  $('copy-shopping').hidden = remaining === 0;
+}
+
+function persistShopping() {
+  saveStorage(shoppingKey, shopping);
+  updateShoppingCount();
+}
+
+function addShopping(feedback) {
   const recipe = currentRecipe;
-  const detail = $('detail');
-  detail.replaceChildren();
-  if (recipe.cover) detail.append(coverPhoto(recipe, true));
-  const title = node('h2', `${recipe.emoji} ${recipe.name}`);
-  title.id = 'recipe-title';
-  detail.append(title, node('p', `${recipe.type} · ${recipe.minutes} minuten · ${selectedPortions} porties`, 'muted'));
+  const previous = shopping.find(group => group.id === recipe.id);
+  const group = {
+    id: recipe.id,
+    name: recipe.name,
+    portions: selectedPortions,
+    items: recipe.ingredients.map((item, index) => {
+      const text = ingredientText(item);
+      const old = previous?.items[index];
+      return { text, checked: old?.text === text && old.checked };
+    })
+  };
+  if (previous) shopping[shopping.indexOf(previous)] = group;
+  else shopping.push(group);
+  persistShopping();
+  feedback.textContent = `${recipe.name} staat op je boodschappenlijst voor ${selectedPortions} ${selectedPortions === 1 ? 'portie' : 'porties'}.`;
+}
+
+function renderShopping() {
+  $('shopping-empty').hidden = shopping.length > 0;
+  $('shopping-groups').replaceChildren();
+  for (const group of shopping) {
+    const section = node('section', undefined, 'shopping-group');
+    const header = node('header');
+    const title = node('div');
+    title.append(node('h3', group.name), node('span', portionText(group.portions), 'muted'));
+    const remove = button('Verwijder', () => {
+      shopping = shopping.filter(entry => entry.id !== group.id);
+      persistShopping();
+      renderShopping();
+      $('close-shopping').focus();
+    }, 'button-outline');
+    remove.setAttribute('aria-label', `Verwijder ${group.name} van de boodschappenlijst`);
+    header.append(title, remove);
+    section.append(header, makeChecklist('ul', group.items, (index, checked) => {
+      group.items[index].checked = checked;
+      persistShopping();
+    }));
+    $('shopping-groups').append(section);
+  }
+  $('shopping-status').textContent = '';
+}
+
+function openShopping() {
+  renderShopping();
+  $('shopping').showModal();
+}
+
+async function copyText(text, feedback, message) {
+  try {
+    await navigator.clipboard.writeText(text);
+    feedback.textContent = message;
+  } catch {
+    const field = node('textarea', text, 'copy-field');
+    field.readOnly = true;
+    field.setAttribute('aria-label', 'Tekst om te kopiëren');
+    feedback.replaceChildren(node('span', 'Kopieer de geselecteerde tekst.'), field);
+    field.focus();
+    field.select();
+  }
+}
+
+function portionText(count) {
+  return `${count} ${count === 1 ? 'portie' : 'porties'}`;
+}
+
+function portionsControl() {
   const controls = node('div', undefined, 'recipe-controls');
-  const portionLabel = node('label', 'Porties');
+  const label = node('label', 'Porties');
+  label.htmlFor = 'portions';
   const portions = node('input');
   portions.id = 'portions';
   portions.type = 'number';
@@ -74,84 +216,174 @@ function renderRecipe() {
   portions.max = '100';
   portions.step = '1';
   portions.value = selectedPortions;
-  portions.addEventListener('change', () => {
-    const value = Number(portions.value);
+  const apply = (value, focusId) => {
     if (!Number.isInteger(value) || value < 1 || value > 100) {
       portions.value = selectedPortions;
       return;
     }
     selectedPortions = value;
     renderRecipe();
-    $('portions').focus();
-  });
-  portionLabel.append(portions);
-  const permalink = node('a', 'Link naar dit recept');
-  permalink.href = `#${recipe.id}`;
-  const print = node('button', 'Print recept');
-  print.type = 'button';
-  print.addEventListener('click', () => window.print());
-  const reset = node('button', 'Vinkjes wissen');
-  reset.type = 'button';
-  reset.addEventListener('click', () => {
-    progress = {};
-    try { localStorage.removeItem(`cookbook:${recipe.id}`); } catch { /* Optionele opslag. */ }
-    renderRecipe();
-  });
-  controls.append(portionLabel, permalink, print, reset);
-  detail.append(controls, node('p', `${selectedPortions} porties · Hoeveelheden zonder getal blijven gelijk. Bereidingstijden worden niet omgerekend.`, 'portion-note'));
-  detail.append(node('h3', 'Ingrediënten'), checklist('ul', recipe.ingredients.map(ingredientText), 'ingredient'));
-  detail.append(node('h3', 'Bereiding'));
-  const preparation = node('div');
-  const notes = node('div');
-  if (recipe.notes) notes.append(node('h3', 'Notities'), node('p', recipe.notes, 'notes'));
+    const nextFocus = $(focusId);
+    (nextFocus.disabled ? $('portions') : nextFocus).focus({ preventScroll: true });
+  };
+  portions.addEventListener('change', () => apply(Number(portions.value), 'portions'));
+  const minus = button('−', () => apply(selectedPortions - 1, 'fewer-portions'), 'button-outline portion-step');
+  minus.id = 'fewer-portions';
+  minus.disabled = selectedPortions <= 1;
+  minus.setAttribute('aria-label', 'Eén portie minder');
+  const plus = button('+', () => apply(selectedPortions + 1, 'more-portions'), 'button-outline portion-step');
+  plus.id = 'more-portions';
+  plus.disabled = selectedPortions >= 100;
+  plus.setAttribute('aria-label', 'Eén portie meer');
+  controls.append(label, minus, portions, plus);
+  return controls;
+}
 
-  const modeButtons = [];
+function renderRecipe() {
+  const recipe = currentRecipe;
+  const detail = $('detail');
+  detail.replaceChildren();
+  if (recipe.cover) detail.append(coverPhoto(recipe, true));
+  const title = node('h2', recipe.name);
+  title.id = 'recipe-title';
+  const heading = node('div', undefined, 'recipe-heading');
+  heading.append(title, favoriteButton(recipe));
+  const info = node('p', `${recipe.type} · ${recipe.minutes} minuten · ${portionText(selectedPortions)}`, 'muted');
+  info.classList.add('recipe-meta');
+  const actions = node('div', undefined, 'recipe-actions');
+  const feedback = node('p', undefined, 'recipe-feedback');
+  feedback.setAttribute('role', 'status');
+  actions.append(
+    button('Zet op boodschappenlijst', () => addShopping(feedback), 'button-primary'),
+    button('Bekijk lijst', openShopping, 'button-outline')
+  );
+  detail.append(heading, info, portionsControl(), actions, feedback);
+  if (selectedPortions !== recipe.portions && recipe.ingredients.some(item => typeof item === 'string')) {
+    detail.append(node('p', 'Ingrediënten met een vrije hoeveelheid blijven gelijk.', 'portion-note'));
+  }
+  detail.append(node('h3', 'Ingrediënten', 'ingredients-title'), checklist('ul', recipe.ingredients.map(ingredientText), 'ingredient'));
+
+  const preparationTitle = node('h3', 'Bereiding');
+  preparationTitle.id = 'preparation-title';
+  preparationTitle.tabIndex = -1;
+  const preparationHeading = node('div', undefined, 'preparation-heading');
+  detail.append(preparationHeading);
+  const preparation = node('div');
+  const notes = node('div', undefined, 'recipe-notes');
+  if (recipe.notes) notes.append(node('h3', 'Notities'), node('p', recipe.notes, 'notes'));
+  const cookToggle = button('', () => {
+    cooking = !cooking;
+    if (cooking) {
+      const firstPending = recipe.instructions.findIndex((_, index) => !progress[progressKey('step', index)]);
+      cookIndex = firstPending < 0 ? 0 : firstPending;
+    }
+    showPreparation();
+    (cooking ? preparation.querySelector('.cook-step') : cookToggle).focus();
+  }, 'button-outline');
+  cookToggle.id = 'cook-toggle';
+  const modes = node('div', undefined, 'recipe-modes');
+  modes.setAttribute('role', 'group');
+  modes.setAttribute('aria-label', 'Receptweergave');
+  const modeButtons = recipe.quickInstructions ? [['Volledig recept', false], ['Snelle variant', true]].map(([label, isQuick]) =>
+    button(label, () => {
+      quickView = isQuick;
+      showPreparation();
+    })
+  ) : [];
+  preparationHeading.append(preparationTitle, cookToggle);
+  modes.append(...modeButtons);
+  if (modeButtons.length) detail.append(modes);
+  detail.append(preparation, notes);
+
   function showPreparation() {
     const useQuick = quickView && Boolean(recipe.quickInstructions);
     const steps = useQuick ? recipe.quickInstructions : recipe.instructions;
-    preparation.replaceChildren(checklist(useQuick ? 'ul' : 'ol', steps, 'step'));
-    notes.hidden = useQuick;
-    modeButtons.forEach((button, index) => {
-      button.setAttribute('aria-pressed', String(useQuick === (index === 1)));
-    });
+    preparation.replaceChildren(cooking ? cookPanel(steps, showPreparation) : checklist(useQuick ? 'ul' : 'ol', steps, 'step'));
+    notes.hidden = useQuick || cooking;
+    modeButtons.forEach((mode, index) => mode.setAttribute('aria-pressed', String(useQuick === (index === 1))));
+    cookToggle.textContent = cooking ? 'Kookstand sluiten' : 'Start kookstand';
+    cookToggle.setAttribute('aria-pressed', String(cooking));
   }
 
-  if (recipe.quickInstructions) {
-    const modes = node('div', undefined, 'recipe-modes');
-    modes.setAttribute('role', 'group');
-    modes.setAttribute('aria-label', 'Receptweergave');
-    for (const [label, isQuick] of [['Volledig recept', false], ['Snelle variant', true]]) {
-      const button = node('button', label);
-      button.type = 'button';
-      button.addEventListener('click', () => {
-        if (quickView === isQuick) return;
-        quickView = isQuick;
-        showPreparation();
-      });
-      modeButtons.push(button);
-      modes.append(button);
-    }
-    detail.append(modes);
-  }
-  detail.append(preparation, notes);
   showPreparation();
+  const utilities = node('div', undefined, 'recipe-utilities');
+  const utilityFeedback = node('p', undefined, 'recipe-feedback');
+  utilityFeedback.setAttribute('role', 'status');
+  const share = button('Kopieer receptlink', () => copyText(new URL(`#${recipe.id}`, location.href).href, utilityFeedback, 'Receptlink gekopieerd.'), 'button-outline');
+  const print = button('Print recept', () => window.print(), 'button-outline');
+  const reset = button('Vinkjes wissen', () => {
+    progress = {};
+    saveStorage(`cookbook:${recipe.id}`, progress);
+    cookIndex = 0;
+    renderRecipe();
+    $('reset-progress').focus({ preventScroll: true });
+    $('utility-feedback').textContent = 'Vinkjes gewist.';
+  }, 'button-outline');
+  reset.id = 'reset-progress';
+  utilityFeedback.id = 'utility-feedback';
+  utilities.append(share, print, reset);
+  detail.append(utilities, utilityFeedback);
 }
+
+function cookPanel(steps, rerender) {
+  const panel = node('div', undefined, 'cook-panel');
+  const meter = node('progress');
+  const finished = steps.filter((_, index) => progress[progressKey('step', index)]).length;
+  meter.max = steps.length;
+  meter.value = finished;
+  meter.setAttribute('aria-label', `${finished} van ${steps.length} stappen afgerond`);
+  const summary = node('p', `Stap ${cookIndex + 1} van ${steps.length} · ${finished} afgevinkt`, 'muted');
+  const instruction = node('p', steps[cookIndex], 'cook-step');
+  instruction.tabIndex = -1;
+  const controls = node('div', undefined, 'cook-controls');
+  const move = index => {
+    cookIndex = index;
+    rerender();
+    document.querySelector('.cook-step').focus();
+  };
+  const last = cookIndex === steps.length - 1;
+  const alreadyChecked = progress[progressKey('step', cookIndex)] === true;
+  const back = button('Vorige stap', () => move(cookIndex - 1), 'button-outline');
+  back.disabled = cookIndex === 0;
+  const next = button(alreadyChecked ? (last ? 'Terug naar bereiding' : 'Volgende stap') : (last ? 'Rond deze stap af' : 'Vink af en ga verder'), () => {
+    if (alreadyChecked && last) {
+      $('cook-toggle').click();
+      return;
+    }
+    setProgress('step', cookIndex, true);
+    move(last ? cookIndex : cookIndex + 1);
+  }, 'button-primary');
+  controls.append(back, next);
+  panel.append(meter, summary, instruction, controls);
+  return panel;
+}
+
 function openRecipe(recipe) {
   const changed = currentRecipe?.id !== recipe.id;
   currentRecipe = recipe;
   if (changed) {
     selectedPortions = recipe.portions;
     quickView = Boolean(recipe.quickInstructions);
-    progress = readProgress(recipe.id);
+    cooking = false;
+    cookIndex = 0;
+    const saved = readStorage(`cookbook:${recipe.id}`, {});
+    progress = saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
   }
   renderRecipe();
   $('link-status').textContent = '';
   if (!$('viewer').open) $('viewer').showModal();
+  if (changed) $('viewer').scrollTop = 0;
 }
+
+function chooseRecipe(recipe) {
+  if (location.hash === `#${recipe.id}`) openRecipe(recipe);
+  else location.hash = recipe.id;
+}
+
 function followHash() {
   let id;
   try { id = decodeURIComponent(location.hash.slice(1)); } catch { id = ''; }
-  const recipe = recipes.find(r => r.id === id);
+  const recipe = recipes.find(entry => entry.id === id);
   if (recipe) openRecipe(recipe);
   else {
     if ($('viewer').open) $('viewer').close();
@@ -159,42 +391,99 @@ function followHash() {
     $('link-status').textContent = location.hash ? 'Dit recept bestaat niet. Kies een recept uit het overzicht.' : '';
   }
 }
+
 function closeRecipe() {
-  if (location.hash) {
-    history.pushState(null, '', location.pathname + location.search);
-  }
+  if (location.hash) history.pushState(null, '', location.pathname + location.search);
   if ($('viewer').open) $('viewer').close();
   currentRecipe = null;
 }
+
+function searchable(text) {
+  return text.toLocaleLowerCase('nl').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+}
+
 function render() {
-  const query = $('search').value.trim().toLocaleLowerCase('nl');
+  const terms = searchable($('search').value.trim()).split(/\s+/).filter(Boolean);
   const category = $('category').value;
-  const shown = recipes.filter(r => `${r.name} ${r.ingredients.map(ingredientName).join(' ')}`.toLocaleLowerCase('nl').includes(query) && (!category || r.type === category));
-  $('count').textContent = `(${recipes.length})`;
+  const time = Number($('time-filter').value);
+  shown = recipes.filter(recipe => {
+    const haystack = searchable([recipe.name, recipe.type, ...recipe.ingredients.map(ingredientName)].join(' '));
+    return terms.every(term => haystack.includes(term)) && (!category || recipe.type === category) &&
+      (!time || recipe.minutes <= time) && (!favoritesOnly || favorites.has(recipe.id));
+  });
+  if ($('sort').value === 'time') shown.sort((a, b) => a.minutes - b.minutes);
+
   $('grid').replaceChildren();
-  $('status').textContent = shown.length ? `${shown.length} recepten` : 'Geen recepten gevonden.';
+  $('status').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'recept' : 'recepten'}` :
+    favoritesOnly && !favorites.size ? 'Nog geen favorieten. Tik op het hartje bij een recept om het te bewaren.' : 'Geen recepten gevonden.';
+  $('reset-filters').hidden = !terms.length && !category && !time && $('sort').value === 'name';
+  $('surprise').disabled = recipes.length === 0;
   for (const recipe of shown) {
-    const card = node('button', undefined, 'recipe');
-    card.type = 'button';
-    card.append(coverPhoto(recipe), node('strong', recipe.name), node('span', `${recipe.minutes} min · ${recipe.portions} personen`, 'muted'), node('span', recipe.type, 'tag'));
-    card.addEventListener('click', () => {
-      if (location.hash === `#${recipe.id}`) openRecipe(recipe);
-      else location.hash = recipe.id;
-    });
-    $('grid').append(card);
+    const article = node('article', undefined, 'recipe-card');
+    const card = button('', () => chooseRecipe(recipe), 'recipe');
+    card.append(
+      coverPhoto(recipe), node('span', recipe.type, 'tag'), node('strong', recipe.name),
+      node('span', `${recipe.minutes} min · ${recipe.portions} ${recipe.portions === 1 ? 'persoon' : 'personen'}`, 'muted')
+    );
+    const favorite = favoriteButton(recipe);
+    favorite.id = `favorite-${recipe.id}`;
+    article.append(card, favorite);
+    $('grid').append(article);
   }
 }
+
+function goToCollection() {
+  $('collection-title').focus();
+  $('collection-title').scrollIntoView({ block: 'start' });
+}
+
+function setCollection(onlyFavorites) {
+  favoritesOnly = onlyFavorites;
+  $('all-recipes').setAttribute('aria-pressed', String(!onlyFavorites));
+  $('favorite-recipes').setAttribute('aria-pressed', String(onlyFavorites));
+  render();
+}
+
 $('search').addEventListener('input', render);
-$('category').addEventListener('change', render);
+for (const id of ['category', 'time-filter', 'sort']) $(id).addEventListener('change', render);
+$('reset-filters').addEventListener('click', () => {
+  for (const id of ['search', 'category', 'time-filter']) $(id).value = '';
+  $('sort').value = 'name';
+  render();
+  $('search').focus();
+});
+$('all-recipes').addEventListener('click', () => setCollection(false));
+$('favorite-recipes').addEventListener('click', () => setCollection(true));
+$('nav-favorites').addEventListener('click', () => { setCollection(true); goToCollection(); });
+$('browse').addEventListener('click', () => { setCollection(false); goToCollection(); });
+$('surprise').addEventListener('click', () => {
+  const pool = shown.length ? shown : recipes;
+  if (pool.length) chooseRecipe(pool[Math.floor(Math.random() * pool.length)]);
+});
+$('open-shopping').addEventListener('click', openShopping);
+$('close-shopping').addEventListener('click', () => $('shopping').close());
+$('copy-shopping').addEventListener('click', () => {
+  const text = shopping.map(group => {
+    const items = group.items.filter(item => !item.checked);
+    return items.length ? `${group.name} (${portionText(group.portions)})\n${items.map(item => `- ${item.text}`).join('\n')}` : '';
+  }).filter(Boolean).join('\n\n');
+  if (text) copyText(text, $('shopping-status'), 'Openstaande boodschappen gekopieerd.');
+});
+$('jump-to-preparation').addEventListener('click', () => {
+  $('preparation-title').focus({ preventScroll: true });
+  $('preparation-title').scrollIntoView({ block: 'start' });
+});
 $('close').addEventListener('click', closeRecipe);
 $('viewer').addEventListener('cancel', event => { event.preventDefault(); closeRecipe(); });
 window.addEventListener('hashchange', followHash);
+updateShoppingCount();
+
 async function load() {
   try {
     const response = await fetch('./data/recipes.json');
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     recipes = await response.json();
-    for (const category of [...new Set(recipes.map(r => r.type))].sort()) {
+    for (const category of [...new Set(recipes.map(recipe => recipe.type))].sort()) {
       const option = node('option', category);
       option.value = category;
       $('category').append(option);
@@ -211,12 +500,15 @@ load();
 window.addEventListener('beforeprint', () => {
   if (!currentRecipe || !$('viewer').open) return;
   $('print-recipe')?.remove();
-  const printRecipe = node('article', undefined, 'print-recipe');
-  printRecipe.id = 'print-recipe';
-  const copy = $('detail').cloneNode(true);
-  copy.removeAttribute('id');
-  copy.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
-  printRecipe.append(copy);
-  document.body.append(printRecipe);
+  const recipe = currentRecipe;
+  const sheet = node('article', undefined, 'print-recipe');
+  sheet.id = 'print-recipe';
+  sheet.append(
+    node('h2', recipe.name), node('p', `${recipe.type} · ${recipe.minutes} minuten · ${portionText(selectedPortions)}`),
+    node('h3', 'Ingrediënten'), checklist('ul', recipe.ingredients.map(ingredientText), 'ingredient'),
+    node('h3', 'Bereiding'), checklist('ol', recipe.instructions, 'step')
+  );
+  if (recipe.notes) sheet.append(node('h3', 'Notities'), node('p', recipe.notes, 'notes'));
+  document.body.append(sheet);
 });
 window.addEventListener('afterprint', () => $('print-recipe')?.remove());

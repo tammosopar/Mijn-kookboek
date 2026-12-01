@@ -55,6 +55,16 @@ test('kookboek in Chromium', { timeout: 120000 }, async t => {
       await wait(`document.querySelectorAll(".recipe").length === ${recipeCount}`);
     };
     await command('Page.enable');
+    await t.test('Tammo-San en receptcovers worden geladen', async () => {
+      await visit();
+      await wait('document.querySelector(".site-cover img")?.naturalWidth > 0');
+      assert.equal(await evaluate('document.querySelector(".site-cover img").alt'), 'Tammo-San');
+      await visit('#langzaam-gestoofd-rundvlees');
+      await wait('document.querySelector("#viewer")?.open');
+      await wait('document.querySelector("#detail .detail-cover")?.naturalWidth > 0');
+      assert.ok(await evaluate('document.querySelector("#detail .detail-cover").src.endsWith("/langzaam-gestoofd-rundvlees.webp")'));
+      await evaluate('document.querySelector("#close").click()');
+    });
     await t.test('zoeken en keukenfilter', async () => {
       await visit();
       await evaluate('document.querySelector("#search").value="gamba"; document.querySelector("#search").dispatchEvent(new Event("input"))');
@@ -125,7 +135,7 @@ test('kookboek in Chromium', { timeout: 120000 }, async t => {
       assert.equal(await evaluate('document.querySelector(".checklist input").checked'), true);
     });
     await t.test('mobiele weergave en print', async () => {
-      await command('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+      await command('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 1, mobile: true });
       await visit('#gamba-bao-buns');
       await wait('document.querySelector("#viewer").open');
       assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
@@ -140,6 +150,71 @@ test('kookboek in Chromium', { timeout: 120000 }, async t => {
       assert.ok(Buffer.from(pdf.data, 'base64').length > 1000);
       if (process.env.BROWSER_ARTIFACT_DIR) await writeFile(join(process.env.BROWSER_ARTIFACT_DIR, 'recept.pdf'), Buffer.from(pdf.data, 'base64'));
       await command('Emulation.setEmulatedMedia', { media: '' });
+    });
+    await t.test('zoekwoorden, tijdfilter en verrassing werken samen', async () => {
+      await visit();
+      await evaluate(`document.querySelector('#search').value='PANCÉTTA vodka';
+        document.querySelector('#search').dispatchEvent(new Event('input'))`);
+      assert.equal(await evaluate('document.querySelectorAll(".recipe").length'), 1);
+      assert.match(await evaluate('document.querySelector(".recipe strong").textContent'), /Pasta alla vodka/);
+      await evaluate(`document.querySelector('#reset-filters').click();
+        document.querySelector('#time-filter').value='30';
+        document.querySelector('#time-filter').dispatchEvent(new Event('change'));
+        document.querySelector('#sort').value='time';
+        document.querySelector('#sort').dispatchEvent(new Event('change'))`);
+      assert.equal(await evaluate('document.querySelectorAll(".recipe").length'), recipes.filter(r => r.minutes <= 30).length);
+      assert.equal(await evaluate('document.querySelector(".recipe .muted").textContent.startsWith("30 min")'), true);
+      await evaluate('document.querySelector("#surprise").click()');
+      await wait('document.querySelector("#viewer").open');
+      const title = await evaluate('document.querySelector("#recipe-title").textContent');
+      assert.ok(recipes.some(recipe => recipe.name === title && recipe.minutes <= 30));
+    });
+    await t.test('favorieten blijven na herladen beschikbaar', async () => {
+      await visit();
+      await evaluate('document.querySelector("#favorite-pasta-alla-vodka").click()');
+      assert.equal(await evaluate('document.querySelector("#favorite-pasta-alla-vodka").getAttribute("aria-pressed")'), 'true');
+      await command('Page.reload');
+      await wait('Boolean(document.querySelector("#favorite-pasta-alla-vodka"))');
+      await evaluate('document.querySelector("#nav-favorites").click()');
+      assert.equal(await evaluate('document.querySelectorAll(".recipe").length'), 1);
+      await evaluate('document.querySelector("#favorite-pasta-alla-vodka").click()');
+      assert.match(await evaluate('document.querySelector("#status").textContent'), /Nog geen favorieten/);
+    });
+    await t.test('boodschappen schalen, blijven afgevinkt en worden per recept vernieuwd', async () => {
+      await visit('#pasta-alla-vodka');
+      await wait('document.querySelector("#viewer").open');
+      await evaluate(`document.querySelector('#more-portions').click();
+        [...document.querySelectorAll('.recipe-actions button')][0].click();
+        [...document.querySelectorAll('.recipe-actions button')][0].click();
+        [...document.querySelectorAll('.recipe-actions button')][1].click()`);
+      assert.equal(await evaluate('document.querySelectorAll(".shopping-group").length'), 1);
+      assert.match(await evaluate('document.querySelector(".shopping-group").textContent'), /150 g gerookte pancetta/);
+      await evaluate('document.querySelector("#shopping .checklist input").click()');
+      await evaluate('document.querySelector("#close-shopping").click()');
+      assert.equal(await evaluate('document.querySelector("#viewer").open'), true);
+      await visit();
+      await evaluate('document.querySelector("#open-shopping").click()');
+      assert.equal(await evaluate('document.querySelector("#shopping .checklist input").checked'), true);
+      await evaluate(`Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{window.copiedShopping=text;}}});
+        document.querySelector('#copy-shopping').click()`);
+      await wait('window.copiedShopping');
+      assert.match(await evaluate('window.copiedShopping'), /150 g gerookte pancetta/);
+      assert.doesNotMatch(await evaluate('window.copiedShopping'), /olijfolie/);
+      await evaluate('document.querySelector(".shopping-group button").click()');
+      assert.equal(await evaluate('document.querySelector("#shopping-empty").hidden'), false);
+    });
+    await t.test('kookstand deelt voortgang met beide receptweergaven en print alle stappen', async () => {
+      await visit('#pasta-alla-vodka');
+      await wait('document.querySelector("#viewer").open');
+      await evaluate('document.querySelector("#cook-toggle").click()');
+      assert.match(await evaluate('document.querySelector(".cook-panel .muted").textContent'), /Stap 1 van 5/);
+      await evaluate('document.querySelector(".cook-controls button:last-child").click()');
+      assert.match(await evaluate('document.querySelector(".cook-panel .muted").textContent'), /Stap 2 van 5 · 1 afgevinkt/);
+      await evaluate('window.dispatchEvent(new Event("beforeprint"))');
+      assert.equal(await evaluate('document.querySelectorAll("#print-recipe ol li").length'), 5);
+      await evaluate('window.dispatchEvent(new Event("afterprint")); document.querySelector("#cook-toggle").click()');
+      assert.equal(await evaluate('document.querySelector(".recipe-modes + div input").checked'), true);
+      await evaluate('document.querySelector("#reset-progress").click()');
     });
     await t.test('fout bij laden toont herstelmelding', async () => {
       await command('Network.enable');
