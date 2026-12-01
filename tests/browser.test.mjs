@@ -55,10 +55,13 @@ test('kookboek in Chromium', { timeout: 120000 }, async t => {
       await wait(`document.querySelectorAll(".recipe").length === ${recipeCount}`);
     };
     await command('Page.enable');
-    await t.test('Tammo-San en receptcovers worden geladen', async () => {
+    await t.test('uitgelicht recept en receptcovers worden geladen', async () => {
       await visit();
       await wait('document.querySelector(".site-cover img")?.naturalWidth > 0');
-      assert.equal(await evaluate('document.querySelector(".site-cover img").alt'), 'Tammo-San');
+      assert.equal(await evaluate('document.querySelector("#feature-name").textContent'), 'Pasta alla vodka');
+      await evaluate('document.querySelector("#featured-recipe").click()');
+      await wait('document.querySelector("#viewer").open');
+      assert.equal(await evaluate('location.hash'), '#pasta-alla-vodka');
       await visit('#langzaam-gestoofd-rundvlees');
       await wait('document.querySelector("#viewer")?.open');
       await wait('document.querySelector("#detail .detail-cover")?.naturalWidth > 0');
@@ -102,7 +105,7 @@ test('kookboek in Chromium', { timeout: 120000 }, async t => {
       const shortStep = '#detail .recipe-modes + div ul.checklist li:first-child';
       assert.equal(await evaluate('document.querySelector(".recipe-modes button:last-child").getAttribute("aria-pressed")'), 'true');
       assert.equal(await evaluate(`document.querySelector('${shortStep} span').textContent`), bao.quickInstructions[0]);
-      assert.equal(await evaluate('Boolean(document.querySelector("#detail > ul.checklist input"))'), true);
+      assert.equal(await evaluate('Boolean(document.querySelector("#detail .ingredients-panel ul.checklist input"))'), true);
       await evaluate(`document.querySelector('${shortStep} input').click()`);
       await evaluate('document.querySelector(".recipe-modes button:first-child").click()');
       assert.equal(await evaluate(`document.querySelector('${fullStep} span').textContent`), bao.instructions[0]);
@@ -136,9 +139,13 @@ test('kookboek in Chromium', { timeout: 120000 }, async t => {
     });
     await t.test('mobiele weergave en print', async () => {
       await command('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 1, mobile: true });
+      await visit();
+      assert.equal(await evaluate('document.querySelector("#filter-options").open'), false);
+      await evaluate('document.querySelector("#filter-options summary").click()');
+      assert.equal(await evaluate('document.querySelector("#filter-options").open'), true);
+      assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
       await visit('#gamba-bao-buns');
       await wait('document.querySelector("#viewer").open');
-      assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
       assert.equal(await evaluate('document.querySelector("#viewer").scrollWidth <= document.querySelector("#viewer").clientWidth'), true);
       await evaluate('window.dispatchEvent(new Event("beforeprint"))');
       await command('Emulation.setEmulatedMedia', { media: 'print' });
