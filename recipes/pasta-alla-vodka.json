@@ -1,0 +1,89 @@
+{
+  "id": "pasta-alla-vodka",
+  "name": "Pasta alla vodka",
+  "type": "Italiaans",
+  "minutes": 30,
+  "portions": 2,
+  "emoji": "🍝",
+  "cover": {
+    "src": "assets/images/pasta-alla-vodka.webp",
+    "alt": "Pennette in romige tomaten-wodkasaus met gerookte pancetta, basilicum en Grana Padano"
+  },
+  "ingredients": [
+    {
+      "quantity": 1,
+      "unit": "el",
+      "name": "extra vierge olijfolie"
+    },
+    {
+      "quantity": 100,
+      "unit": "g",
+      "name": "gerookte pancetta, in blokjes"
+    },
+    {
+      "quantity": 0.5,
+      "unit": "",
+      "name": "ui, fijngesnipperd"
+    },
+    {
+      "quantity": 1,
+      "unit": "",
+      "name": "peperoncino (rode chilipeper), fijngehakt"
+    },
+    {
+      "quantity": 1,
+      "unit": "el",
+      "name": "Mutti-tomatenpuree"
+    },
+    {
+      "quantity": 75,
+      "unit": "ml",
+      "name": "wodka"
+    },
+    {
+      "quantity": 200,
+      "unit": "ml",
+      "name": "Mutti-passata"
+    },
+    {
+      "quantity": 150,
+      "unit": "ml",
+      "name": "ongeslagen slagroom (of double cream)"
+    },
+    {
+      "quantity": 10,
+      "unit": "g",
+      "name": "verse basilicumblaadjes"
+    },
+    {
+      "quantity": null,
+      "unit": "",
+      "name": "Grana Padano, fijn geraspt"
+    },
+    {
+      "quantity": null,
+      "unit": "",
+      "name": "fijn zeezout en versgemalen zwarte peper"
+    },
+    {
+      "quantity": 200,
+      "unit": "g",
+      "name": "pennette"
+    }
+  ],
+  "instructions": [
+    "Verhit de olijfolie in een ruime koekenpan op middelhoog vuur. Bak de pancetta in 4–5 minuten goudbruin. Voeg de ui toe en bak circa 3 minuten mee tot hij zacht is. Bak de fijngehakte peperoncino de laatste 30 seconden mee.",
+    "Roer de tomatenpuree erdoor en bak die 1–2 minuten mee tot de kleur donkerder wordt. Haal de pan even van het vuur en voeg de wodka toe. Zet de pan terug op het vuur en laat de wodka in 2–3 minuten grotendeels inkoken. Roer de passata erdoor en laat 8–10 minuten zachtjes pruttelen.",
+    "Kook ondertussen de pennette al dente in gezouten water. Schep vlak voor het afgieten een kopje pastawater uit de pan.",
+    "Roer de room door de tomatensaus en laat nog 2–3 minuten zachtjes pruttelen. Scheur het grootste deel van de basilicum boven de saus. Schep de pennette erdoor en voeg zo nodig een scheutje pastawater toe tot de saus mooi om de pasta valt.",
+    "Proef en breng op smaak met zwarte peper en zo nodig fijn zeezout. Verdeel over twee borden en maak af met geraspte Grana Padano en de rest van de basilicum."
+  ],
+  "quickInstructions": [
+    "Bak pancetta 4–5 min. Bak ui 3 min mee en voeg de chili de laatste 30 sec toe.",
+    "Bak de tomatenpuree 1–2 min. Voeg de wodka van het vuur af toe en laat 2–3 min inkoken. Voeg passata toe en laat 8–10 min pruttelen.",
+    "Kook de pennette al dente en bewaar een kopje pastawater.",
+    "Voeg room toe en laat 2–3 min pruttelen. Meng met basilicum en pennette. Voeg zo nodig wat pastawater toe.",
+    "Proef, voeg peper en zo nodig zout toe en serveer met Grana Padano en de rest van de basilicum."
+  ],
+  "notes": ""
+}
