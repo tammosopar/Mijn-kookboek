@@ -89,7 +89,17 @@ gelijk. Ingrediënten en stappen zijn afvinkbaar en worden op dit apparaat bewaa
 Recepten met korte stappen openen in “Snelle variant”. Kies bij Bereiding
 “Volledig recept” voor de uitgebreide stappen. De vinkjes worden gedeeld tussen
 beide weergaven.
-Met “Vinkjes wissen” begin je opnieuw; “Print recept” print alleen het geopende recept.
+Met “Vinkjes wissen” begin je opnieuw. “Print recept” print het volledige geopende
+recept met de op dat moment gekozen porties. De kookstand toont telkens één stap
+en deelt de vinkjes met de korte en volledige weergave.
+
+Zoek op meerdere woorden tegelijk en combineer keuken en maximale bereidingstijd.
+Tik op het hartje om een recept lokaal als favoriet te bewaren. “Verras me” kiest
+uit de zichtbare resultaten, of uit het hele kookboek wanneer de selectie leeg is.
+Voeg ingrediënten met de gekozen porties toe aan je boodschappenlijst. Als je
+hetzelfde recept opnieuw toevoegt, werkt het kookboek de bestaande lijst voor dat
+recept bij. Je kunt openstaande boodschappen kopiëren. Favorieten en boodschappen
+worden bewaard in de huidige browser.
 
 Ingrediënten gebruiken `{"quantity": 200, "unit": "g", "name": "pasta"}`.
 Gebruik `null` voor een onbekende hoeveelheid. Oude tekstingrediënten blijven
