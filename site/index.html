@@ -4,23 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Tammo-San, het kookboek van Tammo. Vind een recept, maak je boodschappenlijst en kook stap voor stap.">
-  <meta name="theme-color" content="#fcfaf6">
   <title>Tammo-San · Mijn Kookboek</title>
   <link rel="stylesheet" href="./assets/style.css">
   <script src="./assets/app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#collection-title">Naar de recepten</a>
   <header class="masthead">
     <div class="shell masthead-inner">
-      <a class="brand" href="./" aria-label="Tammo-San, naar het kookboek">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <span>Tammo-San</span>
-      </a>
+      <a class="brand" href="./" aria-label="Tammo-San, naar het kookboek">Tammo-San<span>.</span></a>
       <nav aria-label="Kookboek">
-        <button id="browse" type="button" class="button nav-recipes">Recepten</button>
-        <button id="nav-favorites" type="button" class="button" aria-label="Favorieten"><span class="nav-heart" aria-hidden="true">♡</span><span class="nav-label">Favorieten</span></button>
-        <button id="open-shopping" type="button" class="button button-outline" aria-label="Boodschappenlijst"><span class="bag-icon" aria-hidden="true"></span><span class="nav-label">Boodschappen</span><span id="shopping-count" class="badge" hidden></span></button>
+        <button id="nav-favorites" type="button" class="button button-quiet" aria-label="Favorieten"><span class="nav-heart" aria-hidden="true">♡</span><span class="nav-label">Favorieten</span></button>
+        <button id="open-shopping" type="button" class="button button-outline">Boodschappen <span id="shopping-count" class="badge" hidden></span></button>
       </nav>
     </div>
   </header>
@@ -28,19 +22,13 @@
     <section class="site-cover" aria-labelledby="page-title">
       <div class="hero-copy">
         <p class="eyebrow">Mijn kookboek</p>
-        <h1 id="page-title">Wat koken<br>we vandaag?</h1>
+        <h1 id="page-title">Wat koken we vandaag?</h1>
         <div class="hero-actions">
-          <button type="button" id="browse-hero" class="button button-primary">Bekijk recepten</button>
-          <button type="button" id="surprise" class="button button-outline" disabled>Verras me</button>
+          <button type="button" id="browse" class="button button-lemon">Bekijk recepten</button>
+          <button type="button" id="surprise" class="button button-hero" disabled>Verras me</button>
         </div>
       </div>
-      <button id="featured-recipe" class="feature-photo" type="button" hidden>
-        <span class="feature-meta">
-          <span class="feature-label">Uitgelicht</span>
-          <strong id="feature-name"></strong>
-          <span id="feature-time"></span>
-        </span>
-      </button>
+      <img src="./assets/images/tammo-san.webp" alt="Tammo-San" width="1536" height="1024" fetchpriority="high">
     </section>
     <section class="collection" aria-labelledby="collection-title">
       <div class="collection-heading">
@@ -50,38 +38,29 @@
           <button id="favorite-recipes" type="button" class="button" aria-pressed="false">Favorieten</button>
         </div>
       </div>
-      <div class="catalog">
-        <div class="filters" role="group" aria-label="Zoeken en filteren">
-          <label class="search-field">Zoeken<input type="search" id="search" placeholder="Bijv. pasta of citroen"></label>
-          <details id="filter-options">
-            <summary>Filters <span id="filter-count" class="badge" hidden></span></summary>
-            <div class="filter-options">
-              <label>Keuken<select id="category"><option value="">Alle keukens</option></select></label>
-              <label>Tijd<select id="time-filter"><option value="">Alle tijden</option><option value="30">Tot 30 min</option><option value="45">Tot 45 min</option><option value="60">Tot 1 uur</option></select></label>
-              <label>Volgorde<select id="sort"><option value="name">Naam A–Z</option><option value="time">Snelste eerst</option></select></label>
-            </div>
-          </details>
-        </div>
-        <div class="results">
-          <div class="result-bar">
-            <p id="status" role="status">Recepten laden…</p>
-            <button type="button" id="reset-filters" class="text-button" hidden>Wis filters</button>
-          </div>
-          <p id="link-status" role="status"></p>
-          <div class="grid" id="grid" aria-label="Recepten"></div>
-        </div>
+      <div class="filters">
+        <label class="search-field">Zoeken<input type="search" id="search" placeholder="Gerecht of ingrediënt"></label>
+        <label>Keuken<select id="category"><option value="">Alle keukens</option></select></label>
+        <label>Tijd<select id="time-filter"><option value="">Alle tijden</option><option value="30">Tot 30 min</option><option value="45">Tot 45 min</option><option value="60">Tot 1 uur</option></select></label>
+        <label>Volgorde<select id="sort"><option value="name">Naam A–Z</option><option value="time">Snelste eerst</option></select></label>
       </div>
+      <div class="result-bar">
+        <p id="status" role="status">Recepten laden…</p>
+        <button type="button" id="reset-filters" class="text-button" hidden>Wis filters</button>
+      </div>
+      <p id="link-status" role="status"></p>
+      <div class="grid" id="grid" aria-label="Recepten"></div>
     </section>
   </main>
   <dialog id="viewer" aria-labelledby="recipe-title">
     <div class="dialog-top">
       <button id="jump-to-preparation" type="button" class="button">Naar bereiding</button>
-      <button id="close" type="button" class="button button-outline" autofocus>Sluiten <span aria-hidden="true">×</span></button>
+      <button id="close" type="button" class="button button-outline" autofocus>Sluiten</button>
     </div>
     <div id="detail"></div>
   </dialog>
   <dialog id="shopping" aria-labelledby="shopping-title">
-    <div class="dialog-top"><button id="close-shopping" type="button" class="button button-outline" autofocus>Sluiten <span aria-hidden="true">×</span></button></div>
+    <div class="dialog-top"><button id="close-shopping" type="button" class="button button-outline" autofocus>Sluiten</button></div>
     <div class="shopping-detail">
       <h2 id="shopping-title">Boodschappenlijst</h2>
       <p id="shopping-empty">Open een recept en voeg de ingrediënten toe aan je lijst.</p>

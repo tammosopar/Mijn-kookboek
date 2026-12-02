@@ -243,20 +243,13 @@ function renderRecipe() {
   const recipe = currentRecipe;
   const detail = $('detail');
   detail.replaceChildren();
-  const intro = node('header', undefined, `recipe-intro${recipe.cover ? ' has-cover' : ''}`);
-  const introCopy = node('div', undefined, 'recipe-intro-copy');
-  if (recipe.cover) intro.append(coverPhoto(recipe, true));
+  if (recipe.cover) detail.append(coverPhoto(recipe, true));
   const title = node('h2', recipe.name);
   title.id = 'recipe-title';
   const heading = node('div', undefined, 'recipe-heading');
   heading.append(title, favoriteButton(recipe));
   const info = node('p', `${recipe.type} · ${recipe.minutes} minuten · ${portionText(selectedPortions)}`, 'muted');
   info.classList.add('recipe-meta');
-  introCopy.append(heading, info);
-  intro.append(introCopy);
-  detail.append(intro);
-  const layout = node('div', undefined, 'recipe-layout');
-  const ingredients = node('section', undefined, 'ingredients-panel');
   const actions = node('div', undefined, 'recipe-actions');
   const feedback = node('p', undefined, 'recipe-feedback');
   feedback.setAttribute('role', 'status');
@@ -264,22 +257,17 @@ function renderRecipe() {
     button('Zet op boodschappenlijst', () => addShopping(feedback), 'button-primary'),
     button('Bekijk lijst', openShopping, 'button-outline')
   );
-  const ingredientsTitle = node('h3', 'Ingrediënten', 'ingredients-title');
-  ingredientsTitle.id = 'ingredients-title';
-  ingredients.setAttribute('aria-labelledby', ingredientsTitle.id);
-  ingredients.append(ingredientsTitle, portionsControl());
+  detail.append(heading, info, portionsControl(), actions, feedback);
   if (selectedPortions !== recipe.portions && recipe.ingredients.some(item => typeof item === 'string')) {
-    ingredients.append(node('p', 'Ingrediënten met een vrije hoeveelheid blijven gelijk.', 'portion-note'));
+    detail.append(node('p', 'Ingrediënten met een vrije hoeveelheid blijven gelijk.', 'portion-note'));
   }
-  ingredients.append(actions, feedback, checklist('ul', recipe.ingredients.map(ingredientText), 'ingredient'));
+  detail.append(node('h3', 'Ingrediënten', 'ingredients-title'), checklist('ul', recipe.ingredients.map(ingredientText), 'ingredient'));
 
   const preparationTitle = node('h3', 'Bereiding');
   preparationTitle.id = 'preparation-title';
   preparationTitle.tabIndex = -1;
   const preparationHeading = node('div', undefined, 'preparation-heading');
-  const method = node('section', undefined, 'recipe-method');
-  method.setAttribute('aria-labelledby', preparationTitle.id);
-  method.append(preparationHeading);
+  detail.append(preparationHeading);
   const preparation = node('div');
   const notes = node('div', undefined, 'recipe-notes');
   if (recipe.notes) notes.append(node('h3', 'Notities'), node('p', recipe.notes, 'notes'));
@@ -304,10 +292,8 @@ function renderRecipe() {
   ) : [];
   preparationHeading.append(preparationTitle, cookToggle);
   modes.append(...modeButtons);
-  if (modeButtons.length) method.append(modes);
-  method.append(preparation, notes);
-  layout.append(ingredients, method);
-  detail.append(layout);
+  if (modeButtons.length) detail.append(modes);
+  detail.append(preparation, notes);
 
   function showPreparation() {
     const useQuick = quickView && Boolean(recipe.quickInstructions);
@@ -430,20 +416,15 @@ function render() {
   $('grid').replaceChildren();
   $('status').textContent = shown.length ? `${shown.length} ${shown.length === 1 ? 'recept' : 'recepten'}` :
     favoritesOnly && !favorites.size ? 'Nog geen favorieten. Tik op het hartje bij een recept om het te bewaren.' : 'Geen recepten gevonden.';
-  const filterCount = Number(Boolean(category)) + Number(Boolean(time)) + Number($('sort').value !== 'name');
-  $('filter-count').hidden = filterCount === 0;
-  $('filter-count').textContent = filterCount;
-  $('reset-filters').hidden = !terms.length && filterCount === 0;
+  $('reset-filters').hidden = !terms.length && !category && !time && $('sort').value === 'name';
   $('surprise').disabled = recipes.length === 0;
   for (const recipe of shown) {
     const article = node('article', undefined, 'recipe-card');
     const card = button('', () => chooseRecipe(recipe), 'recipe');
-    const copy = node('span', undefined, 'card-copy');
-    copy.append(
-      node('span', recipe.type, 'tag'), node('strong', recipe.name),
+    card.append(
+      coverPhoto(recipe), node('span', recipe.type, 'tag'), node('strong', recipe.name),
       node('span', `${recipe.minutes} min · ${recipe.portions} ${recipe.portions === 1 ? 'persoon' : 'personen'}`, 'muted')
     );
-    card.append(coverPhoto(recipe), copy);
     const favorite = favoriteButton(recipe);
     favorite.id = `favorite-${recipe.id}`;
     article.append(card, favorite);
@@ -474,17 +455,7 @@ $('reset-filters').addEventListener('click', () => {
 $('all-recipes').addEventListener('click', () => setCollection(false));
 $('favorite-recipes').addEventListener('click', () => setCollection(true));
 $('nav-favorites').addEventListener('click', () => { setCollection(true); goToCollection(); });
-for (const id of ['browse', 'browse-hero']) {
-  $(id).addEventListener('click', () => { setCollection(false); goToCollection(); });
-}
-document.querySelector('.skip-link').addEventListener('click', event => {
-  event.preventDefault();
-  goToCollection();
-});
-const wideCatalog = matchMedia('(min-width: 760px)');
-const setFilterPanel = () => { $('filter-options').open = wideCatalog.matches; };
-wideCatalog.addEventListener('change', setFilterPanel);
-setFilterPanel();
+$('browse').addEventListener('click', () => { setCollection(false); goToCollection(); });
 $('surprise').addEventListener('click', () => {
   const pool = shown.length ? shown : recipes;
   if (pool.length) chooseRecipe(pool[Math.floor(Math.random() * pool.length)]);
@@ -507,21 +478,6 @@ $('viewer').addEventListener('cancel', event => { event.preventDefault(); closeR
 window.addEventListener('hashchange', followHash);
 updateShoppingCount();
 
-function renderFeaturedRecipe() {
-  const featured = $('featured-recipe');
-  const recipe = recipes.find(entry => entry.id === 'pasta-alla-vodka' && entry.cover) || recipes.find(entry => entry.cover);
-  if (!recipe) return;
-  const image = coverPhoto(recipe);
-  image.className = 'feature-image';
-  image.loading = 'eager';
-  image.fetchPriority = 'high';
-  featured.prepend(image);
-  $('feature-name').textContent = recipe.name;
-  $('feature-time').textContent = `${recipe.minutes} min`;
-  featured.addEventListener('click', () => chooseRecipe(recipe));
-  featured.hidden = false;
-}
-
 async function load() {
   try {
     const response = await fetch('./data/recipes.json');
@@ -532,7 +488,6 @@ async function load() {
       option.value = category;
       $('category').append(option);
     }
-    renderFeaturedRecipe();
     render();
     followHash();
   } catch (error) {
