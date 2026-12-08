@@ -1,0 +1,105 @@
+{
+  "id": "fried-rice-met-ei-en-krokante-uitjes",
+  "name": "Fried rice met ei en krokante uitjes",
+  "type": "Aziatisch",
+  "minutes": 20,
+  "portions": 1,
+  "emoji": "🍳",
+  "ingredients": [
+    "200–225 g gekookte, koude rijst",
+    {
+      "quantity": 1,
+      "unit": "",
+      "name": "kleine wortel, in kleine blokjes"
+    },
+    {
+      "quantity": 0.5,
+      "unit": "",
+      "name": "sjalot, fijngesneden"
+    },
+    {
+      "quantity": 1,
+      "unit": "teen",
+      "name": "knoflook, fijngehakt"
+    },
+    {
+      "quantity": null,
+      "unit": "",
+      "name": "stukje gember, fijngehakt of geraspt"
+    },
+    {
+      "quantity": 50,
+      "unit": "g",
+      "name": "doperwten"
+    },
+    "¼–½ rode peper, fijngesneden",
+    {
+      "quantity": 1,
+      "unit": "",
+      "name": "bosui, wit en groen apart gesneden"
+    },
+    {
+      "quantity": 2,
+      "unit": "",
+      "name": "eieren, één door de rijst en één erbovenop"
+    },
+    "1–1½ el zonnebloemolie",
+    {
+      "quantity": 0.25,
+      "unit": "tl",
+      "name": "sesamolie"
+    },
+    {
+      "quantity": null,
+      "unit": "",
+      "name": "witte peper, naar smaak"
+    },
+    {
+      "quantity": null,
+      "unit": "",
+      "name": "krokante uitjes, naar smaak"
+    },
+    {
+      "quantity": 2,
+      "unit": "tl",
+      "name": "oestersaus (voor de saus)"
+    },
+    {
+      "quantity": 1,
+      "unit": "tl",
+      "name": "lichte sojasaus (voor de saus)"
+    },
+    "½–1 tl vissaus, naar smaak (voor de saus)",
+    {
+      "quantity": 0.5,
+      "unit": "tl",
+      "name": "sambal oelek (voor de saus)"
+    },
+    {
+      "quantity": 0.5,
+      "unit": "tl",
+      "name": "ketjap manis (optioneel voor een iets zoetere saus)"
+    }
+  ],
+  "instructions": [
+    "Maak de koude rijst los met je vingers of een vork. Meng oestersaus, lichte sojasaus, vissaus, sambal oelek en eventueel ketjap manis. Gebruik een brede, zwarte gietijzeren Le Creuset.",
+    "Bak de wortel, sjalot en gember in wat zonnebloemolie in 3–4 minuten tot ze wat kleur hebben. Voeg rode peper, het wit van de bosui en knoflook toe en bak nog 20–30 seconden. Schep alles op een bord.",
+    "Roerbak één ei kort in dezelfde pan en schep het bij de groenten zodra het nét gestold is. Het gaart straks verder met de rijst.",
+    "Bak de rijst op middelhoog tot hoog vuur in een vers scheutje zonnebloemolie. Spreid hem uit, laat hem 30–45 seconden liggen en schep om. Herhaal dit ongeveer 2 minuten, tot de rijst goed heet is en hier en daar begint te kleuren.",
+    "Doe de gebakken groenten, doperwten en het roerei bij de rijst. Verdeel de saus al omscheppend over de hete rijst en bak maximaal 2 minuten. Zet het vuur uit en voeg witte peper, sesamolie en het groen van de bosui toe.",
+    "Bak het tweede ei als spiegelei. Serveer de rijst met het spiegelei en de krokante uitjes."
+  ],
+  "quickInstructions": [
+    "Maak de koude rijst los en meng de saus. Pak een brede gietijzeren pan.",
+    "Bak wortel, sjalot en gember 3–4 min. Bak peper, bosuiwit en knoflook 20–30 sec mee. Schep uit de pan.",
+    "Roerbak één ei tot het nét gestold is en schep bij de groenten.",
+    "Bak de rijst ca. 2 min op middelhoog tot hoog vuur in verse olie. Laat hem steeds 30–45 sec liggen voor je omschept.",
+    "Voeg groenten, doperwten, roerei en saus toe. Bak max. 2 min. Werk van het vuur af met witte peper, sesamolie en bosuigroen.",
+    "Bak het tweede ei als spiegelei en serveer met de krokante uitjes."
+  ],
+  "notes": "",
+  "cover": {
+    "src": "assets/images/fried-rice-met-ei-en-krokante-uitjes.webp",
+    "alt": "Gebakken rijst met wortel, doperwten, een spiegelei en krokante uitjes"
+  }
+}
