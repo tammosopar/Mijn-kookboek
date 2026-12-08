@@ -162,8 +162,10 @@ test('kookboek in Chromium', { timeout: 120000 }, async t => {
         document.querySelector('#time-filter').dispatchEvent(new Event('change'));
         document.querySelector('#sort').value='time';
         document.querySelector('#sort').dispatchEvent(new Event('change'))`);
-      assert.equal(await evaluate('document.querySelectorAll(".recipe").length'), recipes.filter(r => r.minutes <= 30).length);
-      assert.equal(await evaluate('document.querySelector(".recipe .muted").textContent.startsWith("30 min")'), true);
+      const expectedMinutes = recipes.map(recipe => recipe.minutes).filter(minutes => minutes <= 30).sort((a, b) => a - b);
+      const displayedMinutes = await evaluate(`Array.from(document.querySelectorAll(".recipe .muted"),
+        label => Number.parseInt(label.textContent, 10))`);
+      assert.deepEqual(displayedMinutes, expectedMinutes);
       await evaluate('document.querySelector("#surprise").click()');
       await wait('document.querySelector("#viewer").open');
       const title = await evaluate('document.querySelector("#recipe-title").textContent');
