@@ -16,9 +16,6 @@ close shot. Center the food with crop-safe margins. No text, logo, watermark or 
   radish, lime chili mayonnaise and spring onion.
 - `langzaam-gestoofd-rundvlees.webp`: Flemish beef and beer stew with winter carrots,
   quartered mushrooms, onions and a bay leaf.
-- `pasta-met-zalm-en-courgette.webp`: tagliatelle with tender pink cooked salmon
-  chunks, golden sauteed courgette half moons, lemon zest, parsley and a lightly
-  glistening olive oil sauce; no cream sauce.
 
 ## Nieuwe recepten
 
